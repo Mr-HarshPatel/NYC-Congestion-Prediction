@@ -1,82 +1,170 @@
-# NYC Congestion Prediction & Toll Analysis
+# Online Quiz Application
 
-**How closely did New York City's peak toll hours match high traffic volume?** Across nine weeks of Manhattan Congestion Relief Zone data, the original schedule matched observed volume labels in **84.0%** of ten-minute intervals. A simpler set of revised hours matched **91.1%**. The clearest opportunity was early in the morning. Every weekday interval from 5 to 6 a.m. fell below the study's high-volume threshold.
+A Django-based web application that enables educators to create and manage online quizzes, with separate portals for Admins, Teachers, and Students.
 
-![Share of high-volume intervals by weekday and hour. The weekday 5 a.m. column is highlighted because all 270 intervals were below the median.](results/traffic.png)
+---
 
-**My contribution · Harsh Patel**  
-I prepared the MTA data, evaluated six of our team's twelve models, built hourly heatmaps, and used the error analysis to develop our final recommendations. This repository consolidates the six classification experiments and the team's peak-hour comparison into a reproducible Python analysis.
+## Features
 
-## From 653,184 records to 9,072 intervals
+- **Multi-role Authentication** — Separate dashboards and access controls for Admin, Teacher, and Student roles
+- **Course Management** — Admins can create, view, and delete courses
+- **Question Bank** — Add and manage quiz questions per course
+- **Teacher Management** — Admin can approve or reject teacher registrations and view salary details
+- **Student Management** — View student profiles, quiz attempts, and marks
+- **Quiz Attempt & Scoring** — Students take quizzes and results are recorded automatically
+- **Contact Us** — Email-based contact form powered by Gmail SMTP
+- **Admin Dashboard** — Centralized overview of teachers, students, courses, and results
 
-The [MTA vehicle entry data](https://data.ny.gov/Transportation/MTA-Congestion-Relief-Zone-Vehicle-Entries-Beginni/t6yz-b64h) reports entries by crossing, vehicle class and ten-minute interval. The March 19, 2025 extract covers January 5 through March 8. I summed zone entries across 12 detection groups and six vehicle classes, excluding counts for vehicles that stayed on excluded roadways.
+---
 
-- **30,176,962 vehicle entries** across 63 days. A vehicle can enter more than once.
-- **9,072 intervals** with a median of 3,746 entries. Intervals at or above that median count as high volume.
-- **Three time features** for the models — hour, minute within the hour, and one-hot encoded day of week. Entry counts define the label and are excluded from the predictors.
+## Tech Stack
 
-Entry volume is a proxy for congestion. The study does not measure speed, delay, or travel time.
+| Layer | Technology |
+|-------|-----------|
+| Backend | Python 3.7, Django 3.0.5 |
+| Database | SQLite3 |
+| Frontend | HTML, CSS, Django Templates |
+| Template Extras | `django-widget-tweaks` |
+| Email | Gmail SMTP |
 
-## Model comparison
+---
 
-All six classifiers used the same random 80/20 split with seed 42. The test set contained 1,815 intervals, including 870 high-volume intervals. Precision, recall and F1 refer to the high-volume class.
+## Project Structure
 
-| Model | Accuracy | Precision | Recall | F1 | Errors |
-|---|---:|---:|---:|---:|---:|
-| Decision tree (CART) | **93.94%** | 92.04% | 95.63% | **93.80%** | 110 |
-| Random Forest | 93.88% | 91.57% | 96.09% | 93.77% | 111 |
-| K-nearest neighbors | 93.72% | 91.45% | 95.86% | 93.60% | 114 |
-| Support vector machine | 92.73% | 89.26% | **96.44%** | 92.71% | 132 |
-| Neural network | 92.56% | 91.90% | 92.64% | 92.27% | 135 |
-| Gaussian Naive Bayes | 77.13% | 75.94% | 76.55% | 76.24% | 415 |
-
-CART made the fewest total errors, just one fewer than Random Forest. Random Forest detected **836 of 870** high-volume intervals and raised 77 false alarms. The SVM detected three additional high-volume intervals at the cost of 24 more false alarms.
-
-[Model metrics and confusion counts](results/models.csv) · [Hourly high-volume rates](results/hourly_rates.csv)
-
-## Testing a revised toll schedule
-
-For each schedule, I treated peak hours as a prediction of high volume and compared them with all 9,072 historical labels. The proposed schedule moves the weekday start to 6 a.m. and sets different closing hours for Saturday and Sunday. All times are local, and the end hour is exclusive.
-
-| Day | MTA schedule during the study | Proposed peak hours |
-|---|---|---|
-| Monday–Friday | 5 a.m.–9 p.m. | 6 a.m.–8 p.m. |
-| Saturday | 9 a.m.–9 p.m. | 10 a.m.–9 p.m. |
-| Sunday | 9 a.m.–9 p.m. | 10 a.m.–5 p.m. |
-
-| Schedule | Low volume during peak hours | High volume outside peak hours | Total mismatches | Agreement |
-|---|---:|---:|---:|---:|
-| Original | 1,266 | 188 | 1,454 | 83.97% |
-| Proposed | 512 | 298 | 810 | 91.07% |
-
-The revised hours eliminated 754 false peak designations but missed 110 additional high-volume intervals. That leaves **644 fewer mismatches**, a **44.3% reduction** relative to the original schedule. A pilot should pay particular attention to weekend evenings.
-
-[Full schedule results](results/schedules.csv)
-
-### What the comparison can establish
-
-The schedules were evaluated on the same historical period used to develop the proposal. Their agreement rates are separate from the classifiers' test scores. The 44.3% figure describes classification errors only. Estimating effects on traffic or driver behavior would require a separate study.
-
-The original classification protocol used the full sample median to define labels and a random split, so the same weekday and time can appear in both sets across weeks. To test future performance, reserve later weeks and calculate the threshold on training weeks alone.
-
-## Reproduce the results
-
-The [aggregated data](data/intervals.csv) is included. No additional download or private file path is required. Tested with Python 3.12.
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python analyze.py
-python -m unittest -v
+```
+Online-quiz--main/
+├── onlinequiz/              # Django project configuration
+│   ├── settings.py          # Project settings (DB, email, installed apps)
+│   ├── urls.py              # Root URL configuration
+│   ├── wsgi.py              # WSGI entry point
+│   └── asgi.py              # ASGI entry point
+├── quiz/                    # Core app (home, admin views, shared logic)
+├── teacher/                 # Teacher portal app
+├── student/                 # Student portal app
+├── templates/               # HTML templates
+├── static/                  # Static files (CSS, JS, images)
+├── db.sqlite3               # SQLite database (auto-generated)
+└── manage.py                # Django management utility
 ```
 
-[analyze.py](analyze.py) prepares the data, trains the classifiers and evaluates both schedules. [plot.py](plot.py) generates the heatmap. Each run refreshes the CSV tables and chart in [results](results/). Small differences can occur across software versions, especially for the neural network.
+---
 
-To rebuild the aggregate from the original March 2025 extract, run the following from the repository root. This replaces the included interval table and reruns the analysis. Later MTA exports may contain revisions.
+## Prerequisites
+
+- Python 3.7+
+- pip
+
+---
+
+## Installation & Setup
+
+**1. Clone the repository**
 
 ```bash
-python analyze.py --raw "/path/to/MTA_Congestion_Relief_Zone_Vehicle_Entries__Beginning_2025_20250319.csv"
+git clone https://github.com/your-username/Online-quiz.git
+cd Online-quiz
 ```
 
-Data source — Metropolitan Transportation Authority, *MTA Congestion Relief Zone Vehicle Entries: Beginning 2025*, New York State Open Data. The aggregate contains only the four time fields and the summed entry count.
+**2. Create and activate a virtual environment**
+
+```bash
+python -m venv venv
+source venv/bin/activate        # macOS/Linux
+venv\Scripts\activate           # Windows
+```
+
+**3. Install dependencies**
+
+```bash
+pip install django==3.0.5 django-widget-tweaks
+```
+
+**4. Apply migrations**
+
+```bash
+python manage.py makemigrations
+python manage.py migrate
+```
+
+**5. Create a superuser (Admin)**
+
+```bash
+python manage.py createsuperuser
+```
+
+**6. Run the development server**
+
+```bash
+python manage.py runserver
+```
+
+Visit `http://127.0.0.1:8000` in your browser.
+
+---
+
+## Configuration
+
+### Email (Contact Us)
+
+Update the following fields in `onlinequiz/settings.py` to enable the contact form:
+
+```python
+EMAIL_HOST_USER = 'your-email@gmail.com'
+EMAIL_HOST_PASSWORD = 'your-app-password'
+EMAIL_RECEIVING_USER = ['recipient@gmail.com']
+```
+
+> **Note:** Use a [Gmail App Password](https://support.google.com/accounts/answer/185833) instead of your regular Gmail password. Standard passwords will be rejected by Google's security policies.
+
+### Secret Key
+
+Before deploying to production, replace the default `SECRET_KEY` in `settings.py` with a secure, randomly generated value and set `DEBUG = False`.
+
+---
+
+## User Roles
+
+### Admin
+- Access via `/adminlogin`
+- Approve or reject teacher registrations
+- Manage courses, questions, students, and teachers
+- View student marks and quiz results
+
+### Teacher
+- Access via `/teacher/`
+- Register and await admin approval
+- Create and manage quiz questions
+
+### Student
+- Access via `/student/`
+- Register and browse available courses
+- Attempt quizzes and view results
+
+---
+
+## URL Overview
+
+| URL | Description |
+|-----|-------------|
+| `/` | Home page |
+| `/adminlogin` | Admin login |
+| `/admin-dashboard` | Admin dashboard |
+| `/teacher/` | Teacher portal |
+| `/student/` | Student portal |
+| `/aboutus` | About page |
+| `/contactus` | Contact form |
+| `/logout` | Logout |
+
+---
+
+## Security Notes
+
+- CSRF middleware is currently **disabled** in `settings.py`. Re-enable it (`CsrfViewMiddleware`) before deploying to production.
+- Set `DEBUG = False` and configure `ALLOWED_HOSTS` appropriately for production.
+- Rotate the `SECRET_KEY` before any public deployment.
+
+---
+
+## License
+
+This project is open source and available under the [MIT License](LICENSE).
