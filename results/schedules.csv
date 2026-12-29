@@ -1,0 +1,3 @@
+schedule,accuracy,precision,recall,f1,tn,fp,fn,tp,errors
+MTA study schedule,0.839727,0.774573,0.958572,0.856805,3268,1266,188,4350,1454
+Proposed schedule,0.910714,0.892256,0.934332,0.912809,4022,512,298,4240,810
